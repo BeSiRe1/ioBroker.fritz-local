@@ -107,6 +107,9 @@ tests.integration(path.join(__dirname, '..'), {
                 this.timeout(50_000);
                 await is('devices.Phone-A.connectedTo', 'Repeater', 45_000);
                 await is('mesh.Repeater.connectedTo', 'Router');
+                await is('devices.TV_Sound.connectedTo', 'Router');
+                await is('devices.PC.connectedTo', 'LAN');
+                await is('devices.Router.connectedTo', '');
             });
 
             it('blocks the internet access', async function () {

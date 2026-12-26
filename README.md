@@ -54,7 +54,7 @@ Users and passwords of repeaters are not necessary.
 | State | Description |
 | --- | --- |
 | `internet.*` | Internet connection, `refresh` reads the values immediately |
-| `devices.<name>.*` | Network devices, `internetBlocked` can be written. `connectedTo` is the name of the FRITZ!Box or repeater to which the device is connected, it is updated every 5 minutes. |
+| `devices.<name>.*` | Network devices, `internetBlocked` can be written. `connectedTo` is the name of the FRITZ!Box or repeater to which the device is connected, it is updated every 5 minutes. It is `LAN` if a device is connected by cable and the FRITZ!Box does not know where. |
 | `presence.<name>.present` | Phone is connected to the home network |
 | `presence.<name>.vpn` | Phone is connected by VPN. This does not count as presence. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Incoming call. The name is empty if the number is not in the phone book. |
@@ -79,6 +79,7 @@ This is a private project and is neither affiliated with nor supported by FRITZ!
 
 ### **WORK IN PROGRESS**
 * (BeSiRe1) Added the FRITZ!Box or repeater to which a device is connected
+* (BeSiRe1) `LAN` is shown for devices which are connected by cable at an unknown position
 * (BeSiRe1) The names of the devices and repeaters are used as IDs, entries with the same name are combined
 * (BeSiRe1) The folder `hosts` was renamed to `devices`
 * (BeSiRe1) Firmware versions are shown in the short form and are read from all repeaters

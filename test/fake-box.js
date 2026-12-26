@@ -129,6 +129,7 @@ class FakeBox {
                 'X_AVM-DE_Speed': 866,
                 'X_AVM-DE_Disallow': 0,
             },
+            { IPAddress: '192.0.2.60', MACAddress: '02:00:00:00:00:60', Active: 1, HostName: 'PC', InterfaceType: 'Ethernet' },
             {
                 IPAddress: '192.0.2.30',
                 MACAddress: '02:00:00:00:00:30',

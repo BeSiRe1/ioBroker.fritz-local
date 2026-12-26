@@ -44,7 +44,7 @@ Benutzer und Passwörter der Repeater sind nicht nötig.
 | Datenpunkt | Beschreibung |
 | --- | --- |
 | `internet.*` | Internetverbindung, `refresh` liest die Werte sofort neu |
-| `devices.<Name>.*` | Netzwerkgeräte, `internetBlocked` ist beschreibbar. `connectedTo` ist der Name der FRITZ!Box oder des Repeaters, mit dem das Gerät verbunden ist, und wird alle 5 Minuten aktualisiert. |
+| `devices.<Name>.*` | Netzwerkgeräte, `internetBlocked` ist beschreibbar. `connectedTo` ist der Name der FRITZ!Box oder des Repeaters, mit dem das Gerät verbunden ist, und wird alle 5 Minuten aktualisiert. Hängt ein Gerät am Netzwerkkabel und die FRITZ!Box kennt die Stelle nicht, steht dort `LAN`. |
 | `presence.<Name>.present` | Handy ist mit dem Heimnetz verbunden |
 | `presence.<Name>.vpn` | Handy ist über VPN verbunden. Das zählt nicht als anwesend. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Eingehender Anruf. Der Name ist leer, wenn die Nummer nicht im Telefonbuch steht. |

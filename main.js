@@ -632,7 +632,9 @@ class FritzLocal extends utils.Adapter {
             const parent = Array.from(this.hosts.values()).find(entry =>
                 [entry, ...entry.others].some(({ mac }) => mac && connection?.addresses.includes(mac)),
             );
-            await this.write(`${id}.connectedTo`, parent?.name || connection?.name || '');
+            // The FRITZ!Box does not know the position of most devices which are connected by cable, e.g. behind a switch
+            const unknown = host.active && !host.vpn && host.connectionType === 'Ethernet' ? 'LAN' : '';
+            await this.write(`${id}.connectedTo`, parent?.name || connection?.name || unknown);
         }
     }
 

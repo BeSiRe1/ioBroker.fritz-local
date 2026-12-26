@@ -115,7 +115,7 @@ describe('client', () => {
 describe('hosts', () => {
     it('parses the list', () => {
         const hosts = parseHostList(new FakeBox().hostList());
-        assert.equal(hosts.size, 4);
+        assert.equal(hosts.size, 5);
         assert.equal(hosts.get('TV_Sound')?.name, 'TV & Sound');
         assert.equal(hosts.get('Router')?.blocked, null);
         assert.equal(hosts.get('Phone-A')?.speed, 866);
