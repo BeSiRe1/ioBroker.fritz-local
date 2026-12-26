@@ -54,7 +54,7 @@ Users and passwords of repeaters are not necessary.
 | State | Description |
 | --- | --- |
 | `internet.*` | Internet connection, `refresh` reads the values immediately |
-| `hosts.<MAC address>.*` | Network devices, `internetBlocked` can be written |
+| `devices.<MAC address>.*` | Network devices, `internetBlocked` can be written |
 | `presence.<name>.present` | Phone is connected to the home network |
 | `presence.<name>.vpn` | Phone is connected by VPN. This does not count as presence. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Incoming call. The name is empty if the number is not in the phone book. |

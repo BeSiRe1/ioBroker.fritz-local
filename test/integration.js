@@ -82,9 +82,10 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('internet.bytesReceived', 6000000000);
                 await is('internet.externalIPv4', '192.0.2.99');
                 await is('internet.externalIPv6', '2001:db8::1');
-                await is('hosts.020000000030.name', 'TV & Sound');
-                await is('hosts.020000000030.internetBlocked', false);
+                await is('devices.020000000030.name', 'TV & Sound');
+                await is('devices.020000000030.internetBlocked', false);
                 await is('mesh.020000000040.updateAvailable', false);
+                await is('mesh.020000000040.model', 'Switch');
                 assert.equal(await get('mesh.020000000001.active'), undefined);
                 assert.equal(await get('router.updateAvailable'), undefined);
                 assert.equal(box.count('X_AVM-DE_CheckUpdate'), 0);
@@ -102,9 +103,9 @@ tests.integration(path.join(__dirname, '..'), {
 
             it('blocks the internet access', async function () {
                 this.timeout(20_000);
-                await command('hosts.020000000030.internetBlocked', true);
+                await command('devices.020000000030.internetBlocked', true);
                 await waitFor('confirmation', async () => {
-                    const state = await harness.states.getStateAsync(`${PREFIX}hosts.020000000030.internetBlocked`);
+                    const state = await harness.states.getStateAsync(`${PREFIX}devices.020000000030.internetBlocked`);
                     return state.val === true && state.ack;
                 });
                 assert.equal(box.blocked, true);
@@ -140,6 +141,7 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('mesh.020000000040.updateAvailable', true, 80_000);
                 await is('firmware.checking', false, 80_000);
                 await is('mesh.020000000040.firmwareVersion', '198.08.01');
+                await is('mesh.020000000040.model', 'FRITZ!Repeater 1200 AX');
                 await is('firmware.updatesAvailable', 2);
                 assert.equal(box.count('X_AVM-DE_DoUpdate'), 0);
 
@@ -177,6 +179,7 @@ tests.integration(path.join(__dirname, '..'), {
                 box.broken = false;
                 await is('router.firmwareVersion', '154.09.00', 50_000);
                 await is('router.updateAvailable', false);
+                assert.equal(await get('mesh.020000000040.model'), 'FRITZ!Repeater 1200 AX');
                 assert.equal(box.maxActive, 1);
                 assert.equal(box.failedLogins, 0);
             });

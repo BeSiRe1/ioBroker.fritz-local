@@ -129,7 +129,7 @@ class FakeBox {
                 MACAddress: '02:00:00:00:00:40',
                 Active: 1,
                 HostName: 'Repeater',
-                'X_AVM-DE_Model': 'FRITZ!Repeater 1200 AX',
+                'X_AVM-DE_Model': 'Switch',
                 'X_AVM-DE_IsMeshable': 1,
                 'X_AVM-DE_UpdateAvailable': this.meshUpdate ? 1 : 0,
             },

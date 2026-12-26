@@ -117,7 +117,7 @@ class FritzLocal extends utils.Adapter {
         }
         if (this.config.hostsEnabled || this.persons.length) {
             this.addLoop('hosts', this.getInterval(this.config.hostsInterval, 60, 120), () => this.updateHosts());
-            this.subscribeStates('hosts.*.internetBlocked');
+            this.subscribeStates('devices.*.internetBlocked');
         }
         if (this.persons.length) {
             this.addLoop('presence', this.getInterval(this.config.presenceInterval, 30, 60), () =>
@@ -214,7 +214,7 @@ class FritzLocal extends utils.Adapter {
             ['firmware', 'channel', 'Firmware', FIRMWARE, true],
             ['mesh', 'folder', 'Mesh devices', {}, true],
             ['internet', 'channel', 'Internet connection', INTERNET, this.config.internetEnabled],
-            ['hosts', 'folder', 'Network devices', {}, this.config.hostsEnabled],
+            ['devices', 'folder', 'Network devices', {}, this.config.hostsEnabled],
             ['calls', 'channel', 'Phone calls', CALLS, this.config.callsEnabled],
         ];
         for (const [id, type, name, definitions, enabled] of groups) {
@@ -593,7 +593,7 @@ class FritzLocal extends utils.Adapter {
      * @param {import('./lib/types').Host} host - Host
      */
     async writeHost(host) {
-        const id = `hosts.${host.key}`;
+        const id = `devices.${host.key}`;
         await this.ensureDevice(id, host.name, HOST);
         await this.writeAll(id, {
             active: host.active,
@@ -619,8 +619,10 @@ class FritzLocal extends utils.Adapter {
         const id = `mesh.${host.key}`;
         await this.ensureDevice(id, host.name, MESH);
         await this.writeAll(id, { active: host.active, name: host.name, ip: host.ip });
-        if (host.model) {
-            await this.write(`${id}.model`, host.model);
+        // The model which was read directly from the device is more reliable than the one of the host list
+        if (host.model && !this.values.get(`${id}.model`)) {
+            const known = (await this.getStateAsync(`${id}.model`))?.val;
+            await this.write(`${id}.model`, known || host.model);
         }
         if (this.values.get(`${id}.updateAvailable`) === true && !host.updateAvailable) {
             this.updateRequests.delete(host.key);
@@ -654,7 +656,7 @@ class FritzLocal extends utils.Adapter {
     async removeMissing() {
         for (const device of await this.getDevicesAsync()) {
             const [group, key] = device._id.slice(this.namespace.length + 1).split('.');
-            if ((group !== 'hosts' && group !== 'mesh') || !key) {
+            if ((group !== 'devices' && group !== 'mesh') || !key) {
                 continue;
             }
             const id = `${group}.${key}`;
@@ -712,7 +714,7 @@ class FritzLocal extends utils.Adapter {
             home.active = toBoolean(entry.NewActive);
             home.ip = entry.NewIPAddress || home.ip;
             if (this.config.hostsEnabled) {
-                await this.writeAll(`hosts.${home.key}`, { active: home.active, ip: home.ip });
+                await this.writeAll(`devices.${home.key}`, { active: home.active, ip: home.ip });
             }
         }
         await this.evaluatePresence();
@@ -762,7 +764,7 @@ class FritzLocal extends utils.Adapter {
      * @param {boolean} blocked - Block the access
      */
     async setInternetBlocked(key, blocked) {
-        const id = `hosts.${key}.internetBlocked`;
+        const id = `devices.${key}.internetBlocked`;
         const host = this.hosts.get(key);
         try {
             if (!host?.ip) {
@@ -1085,7 +1087,7 @@ class FritzLocal extends utils.Adapter {
         }
         const [group, key, command] = id.slice(this.namespace.length + 1).split('.');
         try {
-            if (group === 'hosts' && command === 'internetBlocked') {
+            if (group === 'devices' && command === 'internetBlocked') {
                 await this.setInternetBlocked(key, !!state.val);
                 return;
             }
