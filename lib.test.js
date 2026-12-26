@@ -5,7 +5,7 @@ const net = require('node:net');
 const { FakeBox, PASSWORD, USER } = require('./test/fake-box');
 const { CallMonitor, parseCallLine } = require('./lib/call-monitor');
 const { FritzClient, SERVICES, createAuthorization, parseChallenge } = require('./lib/fritz-client');
-const { findPerson, parseHostList, toId } = require('./lib/hosts');
+const { findPerson, getMacs, keepKeys, parseHostList, toId } = require('./lib/hosts');
 const { Phonebook } = require('./lib/phonebook');
 const { JobQueue } = require('./lib/queue');
 const { parseMeshList } = require('./lib/mesh');
@@ -148,6 +148,50 @@ describe('hosts', () => {
             assert.equal(vpn, true, device);
         }
         assert.equal(findPerson(hosts.values(), 'other').home, undefined);
+    });
+    it('keeps the IDs of renamed devices', () => {
+        const read = (/** @type {FakeBox} */ box, /** @type {Map<string, string[]>} */ known) =>
+            keepKeys(parseHostList(box.hostList()), known);
+        const store = (/** @type {ReturnType<typeof keepKeys>} */ hosts) =>
+            new Map(Array.from(hosts, ([key, host]) => [key, getMacs(host)]));
+        const box = new FakeBox();
+        let known = store(read(box, new Map()));
+
+        // Renamed
+        box.phoneName = 'New';
+        let hosts = read(box, known);
+        assert.equal(hosts.get('Phone-A')?.name, 'New');
+        assert.equal(hosts.get('Phone-A')?.key, 'Phone-A');
+        assert.equal(hosts.has('New'), false);
+        assert.equal(findPerson(hosts.values(), 'phone-a').home?.name, 'New');
+
+        // Two devices exchange their names
+        box.phoneName = 'PC';
+        box.pcName = 'Phone-A';
+        hosts = read(box, known);
+        assert.equal(hosts.get('Phone-A')?.name, 'PC');
+        assert.equal(hosts.get('PC')?.name, 'Phone-A');
+
+        // A new device gets the previous name of another one and keeps its ID
+        box.phoneName = 'New';
+        box.pcName = 'Phone-A';
+        known.delete('PC');
+        hosts = read(box, known);
+        assert.equal(hosts.get('Phone-A')?.name, 'New');
+        assert.equal(hosts.get('Phone-A_2')?.name, 'Phone-A');
+        known = store(hosts);
+        assert.deepEqual([...read(box, known).keys()].sort(), [...hosts.keys()].sort());
+    });
+    it('keeps the ID if only the MAC address or one of several entries changes', () => {
+        const box = new FakeBox();
+        const hosts = keepKeys(parseHostList(box.hostList()), new Map([['Phone-A', ['02:00:00:00:00:99']]]));
+        assert.equal(hosts.get('Phone-A')?.mac, '02:00:00:00:00:20');
+        box.secondAdapter = 1;
+        const xml = box.hostList().replace('Phone-A', 'Renamed');
+        const known = new Map([['Phone-A', ['02:00:00:00:00:20', '02:00:00:00:00:21']]]);
+        const split = keepKeys(parseHostList(xml), known);
+        assert.equal(split.get('Phone-A')?.mac, '02:00:00:00:00:21');
+        assert.equal(split.get('Renamed')?.mac, '02:00:00:00:00:20');
     });
     it('creates valid IDs', () => {
         assert.equal(toId(' Jörg. Groß* '), 'Jorg_Gross');

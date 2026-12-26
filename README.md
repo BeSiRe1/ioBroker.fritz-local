@@ -63,7 +63,7 @@ Users and passwords of repeaters are not necessary.
 | `mesh.<name>.*` | Repeaters and other FRITZ! devices, `update` starts the installation. The number of the available version is not provided for these devices. |
 | `firmware.check` | Checks for firmware updates immediately |
 
-The IDs of network devices and repeaters are their names in the FRITZ!Box. Entries with the same name are combined to one device, which is connected if one of the entries is connected. If a device is renamed in the FRITZ!Box, it gets new objects.
+The IDs of network devices and repeaters are their names in the FRITZ!Box. Entries with the same name are combined to one device, which is connected if one of the entries is connected. A device is recognized by its MAC address, so it keeps its ID when it is renamed in the FRITZ!Box and only the shown name changes. To use the new name as ID, delete the device in the object tree, it is created again with the next update. If name and MAC address change at the same time, it is a new device.
 
 The devices restart while a firmware update is being installed. The network is not available during this time.
 
@@ -80,6 +80,7 @@ This is a private project and is neither affiliated with nor supported by FRITZ!
 ### **WORK IN PROGRESS**
 * (BeSiRe1) Added the FRITZ!Box or repeater to which a device is connected
 * (BeSiRe1) `LAN` is shown for devices which are connected by cable at an unknown position
+* (BeSiRe1) Devices keep their IDs when they are renamed in the FRITZ!Box
 * (BeSiRe1) The names of the devices and repeaters are used as IDs, entries with the same name are combined
 * (BeSiRe1) The folder `hosts` was renamed to `devices`
 * (BeSiRe1) Firmware versions are shown in the short form and are read from all repeaters

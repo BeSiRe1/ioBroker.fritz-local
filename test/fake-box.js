@@ -35,6 +35,9 @@ class FakeBox {
         this.meshListDelay = 0;
         /** @type {number | null} */
         this.secondAdapter = null;
+        this.phoneName = 'Phone-A';
+        this.tvName = 'TV &amp; Sound';
+        this.pcName = 'PC';
         this.port = 0;
         this.address = '127.0.0.1';
         /** @type {http.Server[]} */
@@ -124,17 +127,17 @@ class FakeBox {
                 IPAddress: '192.0.2.20',
                 MACAddress: '02:00:00:00:00:20',
                 Active: this.present ? 1 : 0,
-                HostName: 'Phone-A',
+                HostName: this.phoneName,
                 InterfaceType: '802.11',
                 'X_AVM-DE_Speed': 866,
                 'X_AVM-DE_Disallow': 0,
             },
-            { IPAddress: '192.0.2.60', MACAddress: '02:00:00:00:00:60', Active: 1, HostName: 'PC', InterfaceType: 'Ethernet' },
+            { IPAddress: '192.0.2.60', MACAddress: '02:00:00:00:00:60', Active: 1, HostName: this.pcName, InterfaceType: 'Ethernet' },
             {
                 IPAddress: '192.0.2.30',
                 MACAddress: '02:00:00:00:00:30',
                 Active: 1,
-                HostName: 'TV &amp; Sound',
+                HostName: this.tvName,
                 InterfaceType: 'Ethernet',
                 'X_AVM-DE_Disallow': this.blocked ? 1 : 0,
             },
@@ -149,10 +152,10 @@ class FakeBox {
             },
         ];
         if (this.secondAdapter !== null) {
-            items.push({ IPAddress: '192.0.2.21', MACAddress: '02:00:00:00:00:21', Active: this.secondAdapter, HostName: 'Phone-A' });
+            items.push({ IPAddress: '192.0.2.21', MACAddress: '02:00:00:00:00:21', Active: this.secondAdapter, HostName: this.phoneName });
         }
         if (this.vpn) {
-            items.push({ IPAddress: '192.0.2.201', MACAddress: '', Active: 1, HostName: 'Phone-A', 'X_AVM-DE_VPN': 1 });
+            items.push({ IPAddress: '192.0.2.201', MACAddress: '', Active: 1, HostName: this.phoneName, 'X_AVM-DE_VPN': 1 });
         }
         return `<?xml version="1.0"?><List>${items.map(item).join('')}</List>`;
     }

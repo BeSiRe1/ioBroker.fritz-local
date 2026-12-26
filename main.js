@@ -10,7 +10,7 @@ const { CallMonitor } = require('./lib/call-monitor');
 const { CALLS, FIRMWARE, HOST, INTERNET, MESH, PERSON, PRESENCE, ROUTER } = require('./lib/definitions');
 const { evaluateUpdateInfo, shortVersion } = require('./lib/firmware');
 const { FritzClient, FritzError, SERVICES } = require('./lib/fritz-client');
-const { findPerson, parseHostList, toBoolean, toId } = require('./lib/hosts');
+const { findPerson, getMacs, keepKeys, parseHostList, toBoolean, toId } = require('./lib/hosts');
 const { parseMeshList } = require('./lib/mesh');
 const { Phonebook } = require('./lib/phonebook');
 const { JobQueue } = require('./lib/queue');
@@ -65,8 +65,8 @@ class FritzLocal extends utils.Adapter {
         this.nextMeshList = 0;
         /** @type {Map<string, number>} */
         this.missing = new Map();
-        /** @type {Set<string>} */
-        this.knownDevices = new Set();
+        /** @type {Map<string, string>} */
+        this.knownDevices = new Map();
         /** @type {Map<string, number>} */
         this.updateRequests = new Map();
         /** @type {import('./lib/types').Person[]} */
@@ -185,9 +185,11 @@ class FritzLocal extends utils.Adapter {
      * @param {string} id - ID of the device
      * @param {string} name - Current name in the FRITZ!Box
      * @param {Record<string, import('./lib/types').StateDefinition>} definitions - States
+     * @param {string} [macs] - MAC addresses to recognize the device after it was renamed
      */
-    async ensureDevice(id, name, definitions) {
-        if (this.knownDevices.has(`${id} ${name}`)) {
+    async ensureDevice(id, name, definitions, macs = '') {
+        const signature = `${macs} ${name}`;
+        if (this.knownDevices.get(id) === signature) {
             return;
         }
         const existing = await this.getObjectAsync(id);
@@ -197,18 +199,59 @@ class FritzLocal extends utils.Adapter {
             if (definitions.active) {
                 common.statusStates = { onlineId: `${this.namespace}.${id}.active` };
             }
-            await this.setObjectNotExistsAsync(id, { type: 'device', common, native: { name } });
-        } else if (existing.native.name !== name) {
+            await this.setObjectNotExistsAsync(id, { type: 'device', common, native: { name, macs } });
+        } else if (existing.native.name !== name || (existing.native.macs || '') !== macs) {
             const unchanged = existing.common.name === existing.native.name;
-            await this.extendObjectAsync(id, { ...(unchanged ? { common: { name } } : {}), native: { name } });
+            await this.extendObjectAsync(id, { ...(unchanged ? { common: { name } } : {}), native: { name, macs } });
         }
         await this.createStates(id, definitions);
-        for (const known of this.knownDevices) {
-            if (known.startsWith(`${id} `)) {
-                this.knownDevices.delete(known);
+        this.knownDevices.set(id, signature);
+    }
+
+    /**
+     * Forget everything about a device whose objects were deleted
+     *
+     * @param {string} id - ID of the device
+     */
+    forgetDevice(id) {
+        this.knownDevices.delete(id);
+        this.missing.delete(id);
+        for (const state of this.values.keys()) {
+            if (state.startsWith(`${id}.`)) {
+                this.values.delete(state);
             }
         }
-        this.knownDevices.add(`${id} ${name}`);
+    }
+
+    /**
+     * Read the MAC addresses of the existing devices. Devices which were deleted by the user are created again.
+     *
+     * @returns {Promise<Map<string, string[]>>} MAC addresses by the keys of the devices
+     */
+    async readKnownMacs() {
+        const group = this.config.hostsEnabled ? 'devices' : 'mesh';
+        const existing = new Set();
+        /** @type {Map<string, string[]>} */
+        const result = new Map();
+        for (const device of await this.getDevicesAsync()) {
+            const id = device._id.slice(this.namespace.length + 1);
+            existing.add(id);
+            const [parent, key] = id.split('.');
+            if (parent === group && key) {
+                result.set(
+                    key,
+                    String(device.native.macs || '')
+                        .split(',')
+                        .filter(Boolean),
+                );
+            }
+        }
+        for (const id of this.knownDevices.keys()) {
+            if (/^(devices|mesh)\./.test(id) && !existing.has(id)) {
+                this.forgetDevice(id);
+            }
+        }
+        return result;
     }
 
     /**
@@ -560,8 +603,8 @@ class FritzLocal extends utils.Adapter {
                 () => '',
             );
         }
-        this.hosts = hosts;
-        for (const host of hosts.values()) {
+        this.hosts = keepKeys(hosts, await this.readKnownMacs());
+        for (const host of this.hosts.values()) {
             if (this.stopped) {
                 return;
             }
@@ -660,7 +703,7 @@ class FritzLocal extends utils.Adapter {
      */
     async writeHost(host) {
         const id = `devices.${host.key}`;
-        await this.ensureDevice(id, host.name, HOST);
+        await this.ensureDevice(id, host.name, HOST, getMacs(host).join(','));
         await this.writeAll(id, {
             active: host.active,
             name: host.name,
@@ -684,7 +727,7 @@ class FritzLocal extends utils.Adapter {
      */
     async writeMeshDevice(host) {
         const id = `mesh.${host.key}`;
-        await this.ensureDevice(id, host.name, MESH);
+        await this.ensureDevice(id, host.name, MESH, getMacs(host).join(','));
         await this.writeAll(id, { active: host.active, name: host.name, ip: host.ip });
         await this.writeConnectedTo(id, host);
         // The model which was read directly from the device is more reliable than the one of the host list
@@ -739,17 +782,7 @@ class FritzLocal extends utils.Adapter {
             if (count >= MISSING_LIMIT) {
                 this.log.info(`Device ${id} was removed from the FRITZ!Box and is deleted`);
                 await this.delObjectAsync(id, { recursive: true });
-                this.missing.delete(id);
-                for (const known of this.knownDevices) {
-                    if (known.startsWith(`${id} `)) {
-                        this.knownDevices.delete(known);
-                    }
-                }
-                for (const state of this.values.keys()) {
-                    if (state.startsWith(`${id}.`)) {
-                        this.values.delete(state);
-                    }
-                }
+                this.forgetDevice(id);
             }
         }
     }

@@ -53,7 +53,7 @@ Benutzer und Passwörter der Repeater sind nicht nötig.
 | `mesh.<Name>.*` | Repeater und andere FRITZ!-Geräte, `update` startet die Installation. Die Nummer der verfügbaren Version gibt es für diese Geräte nicht. |
 | `firmware.check` | Sucht sofort nach Firmware-Updates |
 
-Die IDs der Netzwerkgeräte und Repeater sind ihre Namen in der FRITZ!Box. Einträge mit gleichem Namen werden zu einem Gerät zusammengefasst, das verbunden ist, sobald einer der Einträge verbunden ist. Wird ein Gerät in der FRITZ!Box umbenannt, bekommt es neue Objekte.
+Die IDs der Netzwerkgeräte und Repeater sind ihre Namen in der FRITZ!Box. Einträge mit gleichem Namen werden zu einem Gerät zusammengefasst, das verbunden ist, sobald einer der Einträge verbunden ist. Ein Gerät wird an seiner MAC-Adresse erkannt. Es behält deshalb seine ID, wenn es in der FRITZ!Box umbenannt wird, nur der angezeigte Name ändert sich. Soll der neue Name auch die ID werden, das Gerät im Objektbaum löschen, es wird bei der nächsten Aktualisierung neu angelegt. Ändern sich Name und MAC-Adresse gleichzeitig, gilt es als neues Gerät.
 
 Während einer Firmware-Installation starten die Geräte neu. Das Netzwerk ist in dieser Zeit nicht verfügbar.
 

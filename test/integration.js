@@ -134,6 +134,12 @@ tests.integration(path.join(__dirname, '..'), {
 
             it('detects that a person leaves', async function () {
                 this.timeout(170_000);
+                box.tvName = 'Television';
+                box.pcName = 'Desktop';
+                // The user deletes a device to get a new ID
+                for (const id of await harness.objects.getKeysAsync(`${PREFIX}devices.PC*`)) {
+                    await harness.objects.delObjectAsync(id);
+                }
                 box.present = false;
                 box.secondAdapter = 1;
                 await is('devices.Phone-A.mac', '02:00:00:00:00:21', 80_000);
@@ -144,6 +150,11 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('presence.Person_A.present', false, 80_000);
                 await is('presence.anyonePresent', false);
                 assert.equal(typeof (await get('presence.Person_A.lastLeft')), 'number');
+                await is('devices.TV_Sound.name', 'Television', 70_000);
+                assert.equal(await get('devices.Television.name'), undefined);
+                await is('devices.Desktop.name', 'Desktop');
+                box.phoneName = 'Phone-New';
+                box.present = true;
             });
 
             it('checks and installs firmware', async function () {
@@ -195,6 +206,8 @@ tests.integration(path.join(__dirname, '..'), {
                 box.version = '154.09.00';
                 box.broken = false;
                 await is('router.firmwareVersion', '9.00', 50_000);
+                assert.equal(await get('devices.Phone-A.name'), 'Phone-New');
+                assert.equal(await get('presence.Person_A.present'), true);
                 await is('router.updateAvailable', false);
                 assert.equal(await get('mesh.Repeater.model'), 'FRITZ!Repeater 1200 AX');
                 assert.equal(box.maxActive, 1);
