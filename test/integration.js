@@ -46,6 +46,7 @@ tests.integration(path.join(__dirname, '..'), {
                 harness = getHarness();
                 box.phonebookFailures = 1;
                 box.secondAdapter = 0;
+                box.meshListDelay = 25_000;
                 await box.start(49000, [BOX, '127.0.0.2']);
                 // The port of the call monitor is privileged on some systems
                 hasCallMonitor = await new Promise(resolve => {
@@ -87,8 +88,6 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('devices.TV_Sound.internetBlocked', false);
                 await is('mesh.Repeater.updateAvailable', false);
                 await is('mesh.Repeater.model', 'Switch');
-                await is('devices.Phone-A.connectedTo', 'Repeater');
-                await is('mesh.Repeater.connectedTo', 'Router');
                 assert.equal(await get('mesh.Router.active'), undefined);
                 assert.equal(await get('router.updateAvailable'), undefined);
                 assert.equal(box.count('X_AVM-DE_CheckUpdate'), 0);
@@ -102,6 +101,12 @@ tests.integration(path.join(__dirname, '..'), {
                     'newer timestamp',
                     async () => (await harness.states.getStateAsync(`${PREFIX}internet.connectionStatus`)).ts > ts,
                 );
+            });
+
+            it('reads the slow mesh list', async function () {
+                this.timeout(50_000);
+                await is('devices.Phone-A.connectedTo', 'Repeater', 45_000);
+                await is('mesh.Repeater.connectedTo', 'Router');
             });
 
             it('blocks the internet access', async function () {
@@ -190,6 +195,7 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('router.updateAvailable', false);
                 assert.equal(await get('mesh.Repeater.model'), 'FRITZ!Repeater 1200 AX');
                 assert.equal(box.maxActive, 1);
+                assert.equal(box.maxActiveMeshLists, 1);
                 assert.equal(box.failedLogins, 0);
             });
 

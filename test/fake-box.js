@@ -17,6 +17,8 @@ class FakeBox {
         this.requests = [];
         this.active = 0;
         this.maxActive = 0;
+        this.activeMeshLists = 0;
+        this.maxActiveMeshLists = 0;
         this.nonces = new Map();
         this.failedLogins = 0;
         this.igdEnabled = true;
@@ -30,6 +32,7 @@ class FakeBox {
         this.uptime = 100;
         this.phonebookFailures = 0;
         this.describesVersion = true;
+        this.meshListDelay = 0;
         /** @type {number | null} */
         this.secondAdapter = null;
         this.port = 0;
@@ -40,9 +43,16 @@ class FakeBox {
 
     createServer() {
         return http.createServer((request, response) => {
-            this.active++;
-            this.maxActive = Math.max(this.maxActive, this.active);
-            response.on('close', () => this.active--);
+            // The mesh list is the only request which may run beside another one
+            if (request.url?.startsWith('/meshlist.lua')) {
+                this.activeMeshLists++;
+                this.maxActiveMeshLists = Math.max(this.maxActiveMeshLists, this.activeMeshLists);
+                response.on('close', () => this.activeMeshLists--);
+            } else {
+                this.active++;
+                this.maxActive = Math.max(this.maxActive, this.active);
+                response.on('close', () => this.active--);
+            }
             let body = '';
             request.on('data', data => (body += data));
             request.on('end', () => setTimeout(() => this.answer(request, response, body), 2));
@@ -186,7 +196,7 @@ class FakeBox {
             if (request.url === '/hosts.lua?sid=0123') {
                 send(200, this.hostList());
             } else if (request.url === '/meshlist.lua?sid=0123') {
-                send(200, this.meshList());
+                setTimeout(() => send(200, this.meshList()), this.meshListDelay);
             } else if (request.url === '/phonebook.lua?sid=0123&pbid=0') {
                 send(
                     200,

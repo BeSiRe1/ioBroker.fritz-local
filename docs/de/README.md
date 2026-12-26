@@ -12,7 +12,7 @@
 - **Anrufe:** Klingeln, Nummer und Name des Anrufers aus dem Telefonbuch
 - **Firmware:** tägliche Prüfung für die FRITZ!Box und alle Mesh-Geräte, Installation per Knopf
 
-Alle Abfragen laufen nacheinander. Antwortet die FRITZ!Box nicht, werden die Pausen zwischen den Versuchen länger. Ein Verbindungsfehler setzt nie eine Person auf abwesend.
+Alle Abfragen laufen nacheinander. Nur die Mesh-Übersicht wird im Hintergrund geladen, weil die FRITZ!Box dafür lange brauchen kann. Antwortet die FRITZ!Box nicht, werden die Pausen zwischen den Versuchen länger. Ein Verbindungsfehler setzt nie eine Person auf abwesend.
 
 ## Voraussetzungen
 
@@ -44,7 +44,7 @@ Benutzer und Passwörter der Repeater sind nicht nötig.
 | Datenpunkt | Beschreibung |
 | --- | --- |
 | `internet.*` | Internetverbindung, `refresh` liest die Werte sofort neu |
-| `devices.<Name>.*` | Netzwerkgeräte, `internetBlocked` ist beschreibbar. `connectedTo` ist der Name der FRITZ!Box oder des Repeaters, mit dem das Gerät verbunden ist. |
+| `devices.<Name>.*` | Netzwerkgeräte, `internetBlocked` ist beschreibbar. `connectedTo` ist der Name der FRITZ!Box oder des Repeaters, mit dem das Gerät verbunden ist, und wird alle 5 Minuten aktualisiert. |
 | `presence.<Name>.present` | Handy ist mit dem Heimnetz verbunden |
 | `presence.<Name>.vpn` | Handy ist über VPN verbunden. Das zählt nicht als anwesend. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Eingehender Anruf. Der Name ist leer, wenn die Nummer nicht im Telefonbuch steht. |

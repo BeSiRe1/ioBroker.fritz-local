@@ -20,6 +20,8 @@ const { nextDailyTime, retryPause } = require('./lib/schedule');
 const LOGIN_PAUSE = 10 * 60_000;
 /** The FRITZ!Box answers firmware requests very slowly */
 const FIRMWARE_TIMEOUT = 120_000;
+const MESH_LIST_TIMEOUT = 120_000;
+const MESH_LIST_INTERVAL = 5 * 60_000;
 const FIRMWARE_POLL = 15_000;
 const MESH_CHECK_DURATION = 60_000;
 const ADDRESS_INTERVAL = 10 * 60_000;
@@ -60,6 +62,7 @@ class FritzLocal extends utils.Adapter {
         /** @type {Map<string, string> | null} */
         this.connections = null;
         this.meshListFailed = false;
+        this.nextMeshList = 0;
         /** @type {Map<string, number>} */
         this.missing = new Map();
         /** @type {Set<string>} */
@@ -557,7 +560,6 @@ class FritzLocal extends utils.Adapter {
                 () => '',
             );
         }
-        this.connections = await this.readConnections(client);
         this.hosts = hosts;
         for (const host of hosts.values()) {
             if (this.stopped) {
@@ -575,32 +577,45 @@ class FritzLocal extends utils.Adapter {
         if (this.config.removeMissing) {
             await this.removeMissing();
         }
+        this.updateConnections(client).catch(error => this.log.error(`Unexpected error: ${error.message}`));
     }
 
     /**
-     * Read to which FRITZ!Box or repeater the devices are connected
+     * Read to which FRITZ!Box or repeater the devices are connected. The FRITZ!Box may need more than 20 seconds to
+     * create this list, so the download does not block the queue.
      *
      * @param {FritzClient} client - Client
-     * @returns {Promise<Map<string, string> | null>} Names by MAC address, null if the FRITZ!Box does not deliver them
      */
-    async readConnections(client) {
+    async updateConnections(client) {
+        if (Date.now() < this.nextMeshList) {
+            return;
+        }
+        this.nextMeshList = Infinity;
         try {
-            const list = await this.call(SERVICES.hosts, 'X_AVM-DE_GetMeshListPath');
-            const connections = parseMeshList(await client.download(list['NewX_AVM-DE_MeshListPath'] || ''));
+            const list = await this.queue.add('mesh list', () => this.call(SERVICES.hosts, 'X_AVM-DE_GetMeshListPath'));
+            const json = await client.download(list['NewX_AVM-DE_MeshListPath'] || '', MESH_LIST_TIMEOUT);
+            this.connections = parseMeshList(json);
             this.meshListFailed = false;
-            return connections;
+            for (const host of this.hosts.values()) {
+                if (this.stopped) {
+                    return;
+                }
+                if (this.config.hostsEnabled) {
+                    await this.writeConnectedTo(`devices.${host.key}`, host);
+                }
+                if (this.isMeshDevice(host)) {
+                    await this.writeConnectedTo(`mesh.${host.key}`, host);
+                }
+            }
         } catch (error) {
-            if (error instanceof FritzError && error.kind === 'auth') {
-                throw error;
+            if (this.stopped) {
+                return;
             }
             const message = `The mesh list is not available, so the connected FRITZ!Box or repeater is unknown: ${error.message}`;
-            if (this.meshListFailed) {
-                this.log.debug(message);
-            } else {
-                this.meshListFailed = true;
-                this.log.info(message);
-            }
-            return null;
+            this.log[this.meshListFailed ? 'debug' : 'info'](message);
+            this.meshListFailed = true;
+        } finally {
+            this.nextMeshList = Date.now() + MESH_LIST_INTERVAL;
         }
     }
 

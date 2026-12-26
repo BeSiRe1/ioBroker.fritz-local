@@ -22,7 +22,7 @@ Monitors and controls a [FRITZ!Box](https://fritz.com/) and the repeaters of its
 - **Phone calls:** ringing, number and name of the caller from the phone book
 - **Firmware:** daily check for the FRITZ!Box and all mesh devices, installation by button
 
-All requests are sent one after another. If the FRITZ!Box does not answer, the pauses between the attempts become longer. A communication error never sets a person to absent.
+All requests are sent one after another. Only the mesh list is loaded in the background, because the FRITZ!Box may need a long time for it. If the FRITZ!Box does not answer, the pauses between the attempts become longer. A communication error never sets a person to absent.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ Users and passwords of repeaters are not necessary.
 | State | Description |
 | --- | --- |
 | `internet.*` | Internet connection, `refresh` reads the values immediately |
-| `devices.<name>.*` | Network devices, `internetBlocked` can be written. `connectedTo` is the name of the FRITZ!Box or repeater to which the device is connected. |
+| `devices.<name>.*` | Network devices, `internetBlocked` can be written. `connectedTo` is the name of the FRITZ!Box or repeater to which the device is connected, it is updated every 5 minutes. |
 | `presence.<name>.present` | Phone is connected to the home network |
 | `presence.<name>.vpn` | Phone is connected by VPN. This does not count as presence. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Incoming call. The name is empty if the number is not in the phone book. |
