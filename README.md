@@ -78,6 +78,11 @@ This is a private project and is neither affiliated with nor supported by FRITZ!
 -->
 
 ### **WORK IN PROGRESS**
+* (BeSiRe1) Added the FRITZ!Box or repeater to which a device is connected
+* (BeSiRe1) The names of the devices and repeaters are used as IDs, entries with the same name are combined
+* (BeSiRe1) The folder `hosts` was renamed to `devices`
+* (BeSiRe1) Firmware versions are shown in the short form and are read from all repeaters
+* (BeSiRe1) Added a documentation in German
 * (BeSiRe1) initial release
 
 ## License

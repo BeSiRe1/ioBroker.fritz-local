@@ -59,6 +59,7 @@ class FritzLocal extends utils.Adapter {
         this.hosts = new Map();
         /** @type {Map<string, string> | null} */
         this.connections = null;
+        this.meshListFailed = false;
         /** @type {Map<string, number>} */
         this.missing = new Map();
         /** @type {Set<string>} */
@@ -585,12 +586,20 @@ class FritzLocal extends utils.Adapter {
     async readConnections(client) {
         try {
             const list = await this.call(SERVICES.hosts, 'X_AVM-DE_GetMeshListPath');
-            return parseMeshList(await client.download(list['NewX_AVM-DE_MeshListPath'] || ''));
+            const connections = parseMeshList(await client.download(list['NewX_AVM-DE_MeshListPath'] || ''));
+            this.meshListFailed = false;
+            return connections;
         } catch (error) {
             if (error instanceof FritzError && error.kind === 'auth') {
                 throw error;
             }
-            this.log.debug(`The mesh list is not available: ${error.message}`);
+            const message = `The mesh list is not available, so the connected FRITZ!Box or repeater is unknown: ${error.message}`;
+            if (this.meshListFailed) {
+                this.log.debug(message);
+            } else {
+                this.meshListFailed = true;
+                this.log.info(message);
+            }
             return null;
         }
     }
