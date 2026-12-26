@@ -233,9 +233,10 @@ describe('queue', () => {
 describe('mesh', () => {
     it('finds the FRITZ! device of every device', () => {
         const connections = parseMeshList(new FakeBox().meshList());
-        assert.equal(connections.get('02:00:00:00:00:20'), 'Repeater');
-        assert.equal(connections.get('02:00:00:00:00:30'), 'Router');
-        assert.equal(connections.get('02:00:00:00:00:40'), 'Router');
+        assert.equal(connections.get('02:00:00:00:00:20')?.name, 'Switch');
+        assert.equal(connections.get('02:00:00:00:00:30')?.name, 'Router');
+        assert.equal(connections.get('02:00:00:00:00:40')?.name, 'Router');
+        assert.ok(connections.get('02:00:00:00:00:20')?.addresses.includes('02:00:00:00:00:40'));
         assert.equal(connections.has('02:00:00:00:00:01'), false);
     });
     it('ignores loops and missing data', () => {

@@ -176,7 +176,7 @@ class FakeBox {
                 node('n-1', 'Router', '02:00:00:00:00:01', [toRepeater, oldPhone, toSwitch], true),
                 node('n-2', 'Phone-A', '02:00:00:00:00:20', [toPhone, oldPhone, link('n-1', 'n-2', 'DISCONNECTED', 10)]),
                 node('n-3', 'TV', '02:00:00:00:00:30', [toTv]),
-                { ...node('n-4', 'Repeater', '02:00:00:00:00:41', [toRepeater, toPhone], true), node_interfaces: [{ mac_address: '02:00:00:00:00:40', node_links: [toRepeater, toPhone] }] },
+                { ...node('n-4', 'Switch', '02:00:00:00:00:41', [toRepeater, toPhone], true), node_interfaces: [{ mac_address: '02:00:00:00:00:40', node_links: [toRepeater, toPhone] }] },
                 node('n-5', 'Switch', '02:00:00:00:00:50', [toSwitch, toTv]),
             ],
         });

@@ -59,7 +59,7 @@ class FritzLocal extends utils.Adapter {
         this.values = new Map();
         /** @type {Map<string, import('./lib/types').Host>} */
         this.hosts = new Map();
-        /** @type {Map<string, string> | null} */
+        /** @type {Map<string, import('./lib/types').MeshConnection> | null} */
         this.connections = null;
         this.meshListFailed = false;
         this.nextMeshList = 0;
@@ -627,8 +627,12 @@ class FritzLocal extends utils.Adapter {
      */
     async writeConnectedTo(id, host) {
         if (this.connections) {
-            const name = host.active && !host.vpn ? this.connections.get(host.mac) : '';
-            await this.write(`${id}.connectedTo`, name || '');
+            const connection = host.active && !host.vpn ? this.connections.get(host.mac) : undefined;
+            // The name in the mesh list may be a general one like "Switch"
+            const parent = Array.from(this.hosts.values()).find(entry =>
+                [entry, ...entry.others].some(({ mac }) => mac && connection?.addresses.includes(mac)),
+            );
+            await this.write(`${id}.connectedTo`, parent?.name || connection?.name || '');
         }
     }
 

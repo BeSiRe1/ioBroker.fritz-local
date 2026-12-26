@@ -58,6 +58,14 @@ export interface MeshLink {
     last_connected?: number;
 }
 
+/** FRITZ! device to which a device is connected */
+export interface MeshConnection {
+    /** Name in the mesh list */
+    name: string;
+    /** MAC addresses */
+    addresses: string[];
+}
+
 /** Device of the mesh list */
 export interface MeshNode {
     /** ID of the device in the mesh list */
