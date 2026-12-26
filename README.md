@@ -12,6 +12,8 @@
 
 ## FRITZ!Box local
 
+[Documentation in German](docs/de/README.md)
+
 Monitors and controls a [FRITZ!Box](https://fritz.com/) and the repeaters of its mesh in the local network. No cloud is used.
 
 - **Internet connection:** status, duration, public addresses, data rates and transferred data
@@ -40,7 +42,7 @@ Users and passwords of repeaters are not necessary.
 
 | Setting | Description |
 | --- | --- |
-| Address, user name, password | Login of the FRITZ!Box. After a rejected login, there are no further attempts until the instance is restarted, so the user is not locked. |
+| Address, user name, password | Login of the FRITZ!Box. If the first login is rejected, there are no further attempts until the instance is restarted, so the user is not locked. |
 | Encrypted connection | Uses HTTPS for all requests which need the login. The certificate of the FRITZ!Box is self-signed and is not verified. |
 | Query intervals | Internet connection from 5 seconds, persons from 30 seconds, all network devices from 60 seconds |
 | Delete devices | Deletes the objects of devices which are missing in ten consecutive device lists |
