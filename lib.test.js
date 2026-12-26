@@ -8,7 +8,7 @@ const { FritzClient, SERVICES, createAuthorization, parseChallenge } = require('
 const { findPerson, parseHostList, toId } = require('./lib/hosts');
 const { Phonebook } = require('./lib/phonebook');
 const { JobQueue } = require('./lib/queue');
-const { evaluateUpdateInfo } = require('./lib/firmware');
+const { evaluateUpdateInfo, shortVersion } = require('./lib/firmware');
 const { nextDailyTime, retryPause } = require('./lib/schedule');
 const { encodeXml, getLeaves } = require('./lib/xml');
 
@@ -43,7 +43,8 @@ describe('digest authentication', () => {
 describe('client', () => {
     /** @type {FakeBox} */
     let box;
-    const create = password => new FritzClient({ host: '127.0.0.1', port: box.port, user: USER, password, useHttps: false });
+    const create = password =>
+        new FritzClient({ host: '127.0.0.1', port: box.port, user: USER, password, useHttps: false });
     beforeEach(async () => {
         box = new FakeBox();
         await box.start();
@@ -86,6 +87,22 @@ describe('client', () => {
         await assert.rejects(client.request({ path: '/', timeout: 50 }), { kind: 'network', message: /timeout/ });
         client.close();
         server.close();
+    });
+    it('reads the version of a device from two sources', async () => {
+        const client = new FritzClient({
+            host: '127.0.0.1',
+            port: box.port,
+            webPort: box.port,
+            user: '',
+            password: '',
+        });
+        assert.equal((await client.readDescription()).version, '198.08.01');
+        assert.equal(box.count('/jason_boxinfo.xml'), 0);
+        box.describesVersion = false;
+        assert.deepEqual(await client.readDescription(), { model: 'FRITZ!Repeater 1200 AX', version: '174.08.25' });
+        client.webPort = 1;
+        assert.deepEqual(await client.readDescription(), { model: 'FRITZ!Repeater 1200 AX', version: '' });
+        client.close();
     });
     it('downloads only from the configured box', async () => {
         const client = create(PASSWORD);
@@ -218,9 +235,15 @@ describe('firmware check', () => {
         'NewX_AVM-DE_UpdateState': state,
     });
     it('accepts completed checks', () => {
-        assert.deepEqual(evaluateUpdateInfo(create('UpdateAvailable', '1')), { available: true, version: '154.09.00' });
+        assert.deepEqual(evaluateUpdateInfo(create('UpdateAvailable', '1')), { available: true, version: '9.00' });
         assert.deepEqual(evaluateUpdateInfo(create('NoUpdate', '0')), { available: false, version: '' });
         assert.deepEqual(evaluateUpdateInfo(create('Stopped', '0')), { available: false, version: '' });
+    });
+    it('shortens versions', () => {
+        assert.equal(shortVersion('154.08.55'), '8.55');
+        assert.equal(shortVersion('296.10.02-139336'), '10.02-139336');
+        assert.equal(shortVersion('8.55'), '8.55');
+        assert.equal(shortVersion(undefined), '');
     });
     it('does not report failed or incomplete checks as success', () => {
         for (const state of ['Error', 'Unknown', 'Started', undefined]) {

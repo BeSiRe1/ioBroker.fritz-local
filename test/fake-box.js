@@ -29,6 +29,7 @@ class FakeBox {
         this.vpn = false;
         this.uptime = 100;
         this.phonebookFailures = 0;
+        this.describesVersion = true;
         this.port = 0;
         this.address = '127.0.0.1';
         /** @type {http.Server[]} */
@@ -159,7 +160,10 @@ class FakeBox {
                     '<phonebooks><phonebook><contact><person><realName>Alice &amp; Bob</realName></person><telephony nid="1"><number type="home" id="0">030 5550001</number></telephony></contact></phonebook></phonebooks>',
                 );
             } else if (request.url === '/tr64desc.xml') {
-                send(200, '<root><modelName>FRITZ!Repeater 1200 AX</modelName><Display>198.08.01</Display></root>');
+                const display = this.describesVersion ? '<Display>198.08.01</Display>' : '';
+                send(200, `<root><modelName>FRITZ!Repeater 1200 AX</modelName>${display}</root>`);
+            } else if (request.url === '/jason_boxinfo.xml') {
+                send(200, '<j:BoxInfo><j:Name>FRITZ!Repeater</j:Name><j:Version>174.08.25</j:Version></j:BoxInfo>');
             } else {
                 send(404, '');
             }

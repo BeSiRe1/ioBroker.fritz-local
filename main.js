@@ -8,7 +8,7 @@ const { lookup } = require('node:dns/promises');
 const utils = require('@iobroker/adapter-core');
 const { CallMonitor } = require('./lib/call-monitor');
 const { CALLS, FIRMWARE, HOST, INTERNET, MESH, PERSON, PRESENCE, ROUTER } = require('./lib/definitions');
-const { evaluateUpdateInfo } = require('./lib/firmware');
+const { evaluateUpdateInfo, shortVersion } = require('./lib/firmware');
 const { FritzClient, FritzError, SERVICES } = require('./lib/fritz-client');
 const { findPerson, parseHostList, toBoolean, toId } = require('./lib/hosts');
 const { Phonebook } = require('./lib/phonebook');
@@ -438,8 +438,8 @@ class FritzLocal extends utils.Adapter {
      */
     async updateRouter() {
         const info = await this.call(SERVICES.deviceInfo, 'GetInfo');
-        const version = info.NewSoftwareVersion || '';
-        const previous = this.values.get('router.firmwareVersion');
+        const version = shortVersion(info.NewSoftwareVersion);
+        const previous = shortVersion(String(this.values.get('router.firmwareVersion') ?? ''));
         await this.write('router.model', info.NewModelName || '');
         if (previous && version && previous !== version) {
             this.log.info(`The firmware of the FRITZ!Box was updated to ${version}`);
@@ -646,7 +646,9 @@ class FritzLocal extends utils.Adapter {
             if (model) {
                 await this.write(`mesh.${host.key}.model`, model);
             }
-            await this.write(`mesh.${host.key}.firmwareVersion`, version);
+            if (version) {
+                await this.write(`mesh.${host.key}.firmwareVersion`, shortVersion(version));
+            }
         }
     }
 

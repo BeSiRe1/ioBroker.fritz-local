@@ -137,10 +137,10 @@ tests.integration(path.join(__dirname, '..'), {
                 await command('firmware.check', true);
                 await is('firmware.checking', true);
                 await is('router.updateAvailable', true, 30_000);
-                await is('router.availableVersion', '154.09.00');
+                await is('router.availableVersion', '9.00');
                 await is('mesh.020000000040.updateAvailable', true, 80_000);
                 await is('firmware.checking', false, 80_000);
-                await is('mesh.020000000040.firmwareVersion', '198.08.01');
+                await is('mesh.020000000040.firmwareVersion', '8.01');
                 await is('mesh.020000000040.model', 'FRITZ!Repeater 1200 AX');
                 await is('firmware.updatesAvailable', 2);
                 assert.equal(box.count('X_AVM-DE_DoUpdate'), 0);
@@ -177,7 +177,7 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('info.connection', false, 20_000);
                 box.version = '154.09.00';
                 box.broken = false;
-                await is('router.firmwareVersion', '154.09.00', 50_000);
+                await is('router.firmwareVersion', '9.00', 50_000);
                 await is('router.updateAvailable', false);
                 assert.equal(await get('mesh.020000000040.model'), 'FRITZ!Repeater 1200 AX');
                 assert.equal(box.maxActive, 1);
