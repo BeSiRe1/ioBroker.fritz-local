@@ -1,0 +1,292 @@
+{
+    "i18n": true,
+    "type": "tabs",
+    "items": {
+        "connectionTab": {
+            "type": "panel",
+            "label": "Connection",
+            "items": {
+                "_hint": {
+                    "type": "staticText",
+                    "text": "Create an own user in the FRITZ!Box under System > FRITZ!Box Users. The user needs the rights for the FRITZ!Box settings and for voice messages, fax messages and the call list. Access for applications must be allowed under Home Network > Network > Network Settings.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "host": {
+                    "type": "text",
+                    "label": "Address of the FRITZ!Box",
+                    "help": "Name or IP address",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "user": {
+                    "type": "text",
+                    "label": "User name",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "password": {
+                    "type": "password",
+                    "label": "Password",
+                    "repeat": false,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "useHttps": {
+                    "type": "checkbox",
+                    "label": "Use an encrypted connection",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                }
+            }
+        },
+        "internetTab": {
+            "type": "panel",
+            "label": "Internet",
+            "items": {
+                "internetEnabled": {
+                    "type": "checkbox",
+                    "label": "Monitor the internet connection",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "internetInterval": {
+                    "type": "number",
+                    "label": "Query interval",
+                    "min": 5,
+                    "max": 86400,
+                    "unit": "s",
+                    "hidden": "!data.internetEnabled",
+                    "newLine": true,
+                    "help": "Minimum: 5 seconds",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_hint": {
+                    "type": "staticText",
+                    "text": "Data rates and counters are only available if status information by UPnP is allowed in the network settings of the FRITZ!Box.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "hostsTab": {
+            "type": "panel",
+            "label": "Network devices",
+            "items": {
+                "hostsEnabled": {
+                    "type": "checkbox",
+                    "label": "Create states for all network devices",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "hostsInterval": {
+                    "type": "number",
+                    "label": "Query interval",
+                    "min": 60,
+                    "max": 86400,
+                    "unit": "s",
+                    "hidden": "!data.hostsEnabled && !data.persons.length",
+                    "newLine": true,
+                    "help": "Minimum: 60 seconds",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "removeMissing": {
+                    "type": "checkbox",
+                    "label": "Delete devices which were removed from the FRITZ!Box",
+                    "newLine": true,
+                    "hidden": "!data.hostsEnabled",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                }
+            }
+        },
+        "presenceTab": {
+            "type": "panel",
+            "label": "Presence",
+            "items": {
+                "_hint": {
+                    "type": "staticText",
+                    "text": "A person is present if the device is connected to the home network. Please enter the MAC address, IP address or name which is shown in the FRITZ!Box. Disable the random MAC address of the phone for the home network.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "presenceInterval": {
+                    "type": "number",
+                    "label": "Query interval",
+                    "min": 30,
+                    "max": 86400,
+                    "unit": "s",
+                    "newLine": true,
+                    "help": "Minimum: 30 seconds",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "persons": {
+                    "type": "table",
+                    "label": "Persons",
+                    "newLine": true,
+                    "uniqueColumns": [
+                        "name"
+                    ],
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "items": [
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "title": "Active",
+                            "width": "10%",
+                            "default": true
+                        },
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "Name",
+                            "width": "40%",
+                            "default": ""
+                        },
+                        {
+                            "type": "text",
+                            "attr": "device",
+                            "title": "Device",
+                            "width": "50%",
+                            "default": ""
+                        }
+                    ]
+                }
+            }
+        },
+        "callsTab": {
+            "type": "panel",
+            "label": "Phone calls",
+            "items": {
+                "callsEnabled": {
+                    "type": "checkbox",
+                    "label": "Receive phone calls",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "phonebookEnabled": {
+                    "type": "checkbox",
+                    "label": "Read names from the phone book",
+                    "newLine": true,
+                    "hidden": "!data.callsEnabled",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_hint": {
+                    "type": "staticText",
+                    "text": "The call monitor must be activated once by dialing #96*5* on a phone which is connected to the FRITZ!Box.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        },
+        "firmwareTab": {
+            "type": "panel",
+            "label": "Firmware",
+            "items": {
+                "firmwareEnabled": {
+                    "type": "checkbox",
+                    "label": "Check for firmware updates once a day",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "firmwareTime": {
+                    "type": "timePicker",
+                    "label": "Time of the check",
+                    "format": "HH:mm",
+                    "views": [
+                        "hours",
+                        "minutes"
+                    ],
+                    "returnFormat": "HH:mm:ss",
+                    "newLine": true,
+                    "hidden": "!data.firmwareEnabled",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_hint": {
+                    "type": "staticText",
+                    "text": "The FRITZ!Box checks itself and all repeaters of the mesh. Updates are only installed by the button in the object tree.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                }
+            }
+        }
+    }
+}

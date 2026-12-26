@@ -1,0 +1,136 @@
+{
+    "common": {
+        "name": "fritz-local",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "Начальная версия",
+                "pt": "lançamento inicial",
+                "nl": "Eerste uitgave",
+                "fr": "Première version",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsze wydanie",
+                "uk": "Початкова версія",
+                "zh-cn": "首次出版"
+            }
+        },
+        "titleLang": {
+            "en": "FRITZ!Box local",
+            "de": "FRITZ!Box lokal",
+            "ru": "FRITZ!Box локально",
+            "pt": "FRITZ!Box local",
+            "nl": "FRITZ!Box lokaal",
+            "fr": "FRITZ!Box locale",
+            "it": "FRITZ!Box locale",
+            "es": "FRITZ!Box local",
+            "pl": "Lokalnie FRITZ!Box",
+            "uk": "FRITZ!Box локальний",
+            "zh-cn": "FRITZ!Box 本地"
+        },
+        "desc": {
+            "en": "Monitor and control FRITZ!Box routers and mesh repeaters in the local network",
+            "de": "FRITZ!Box-Router und Mesh-Repeater im lokalen Netzwerk überwachen und steuern",
+            "ru": "Мониторинг и управление маршрутизаторами и ячеистыми репитерами FRITZ!Box в локальной сети",
+            "pt": "Monitore e controle roteadores FRITZ!Box e repetidores mesh na rede local",
+            "nl": "Bewaak en bedien FRITZ!Box-routers en mesh-repeaters in het lokale netwerk",
+            "fr": "Surveillez et contrôlez les routeurs FRITZ!Box et les répéteurs maillés du réseau local",
+            "it": "Monitora e controlla i router e i ripetitori Mesh del FRITZ!Box nella rete locale",
+            "es": "Supervise y controle los enrutadores y repetidores Mesh de su FRITZ!Box en la red local",
+            "pl": "Monitoruj i kontroluj routery FRITZ!Box i wzmacniacze mesh w sieci lokalnej",
+            "uk": "Контролюйте та керуйте маршрутизаторами FRITZ!Box і mesh-ретрансляторами в локальній мережі",
+            "zh-cn": "监视和控制本地网络中的 FRITZ!Box 路由器和网状中继器"
+        },
+        "authors": [
+            "BeSiRe1 <68693624+BeSiRe1@users.noreply.github.com>"
+        ],
+        "keywords": [
+            "fritzbox",
+            "fritz",
+            "tr-064",
+            "presence",
+            "callmonitor",
+            "firmware",
+            "mesh",
+            "router"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "fritz-local.svg",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/BeSiRe1/ioBroker.fritz-local/main/admin/fritz-local.svg",
+        "readme": "https://github.com/BeSiRe1/ioBroker.fritz-local/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "infrastructure",
+        "compact": true,
+        "connectionType": "local",
+        "dataSource": "poll",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.20"
+            }
+        ]
+    },
+    "protectedNative": [
+        "password"
+    ],
+    "encryptedNative": [
+        "password"
+    ],
+    "native": {
+        "host": "fritz.box",
+        "user": "",
+        "password": "",
+        "useHttps": true,
+        "internetEnabled": true,
+        "internetInterval": 30,
+        "hostsEnabled": true,
+        "hostsInterval": 120,
+        "removeMissing": true,
+        "persons": [],
+        "presenceInterval": 60,
+        "callsEnabled": true,
+        "phonebookEnabled": true,
+        "firmwareEnabled": true,
+        "firmwareTime": "04:00:00"
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": "Device or service connected",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}

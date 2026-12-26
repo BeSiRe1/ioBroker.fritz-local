@@ -1,0 +1,192 @@
+const assert = require('node:assert/strict');
+const net = require('node:net');
+const path = require('node:path');
+const { tests } = require('@iobroker/testing');
+const { FakeBox, PASSWORD, USER } = require('./fake-box');
+
+const BOX = '127.0.0.9';
+const PREFIX = 'fritz-local.0.';
+
+/**
+ * Wait until a condition is fulfilled
+ *
+ * @param {string} name - Description for the error message
+ * @param {() => Promise<boolean> | boolean} check - Condition
+ * @param {number} [timeout] - Maximum duration in milliseconds
+ */
+async function waitFor(name, check, timeout = 15_000) {
+    const end = Date.now() + timeout;
+    while (!(await check())) {
+        if (Date.now() > end) {
+            throw new Error(`Timeout: ${name}`);
+        }
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+}
+
+// Run integration tests - See https://github.com/ioBroker/testing for a detailed explanation and further options
+tests.integration(path.join(__dirname, '..'), {
+    defineAdditionalTests({ suite }) {
+        suite('with a FRITZ!Box', getHarness => {
+            /** @type {import('@iobroker/testing/build/tests/integration/lib/harness').TestHarness} */
+            let harness;
+            const box = new FakeBox();
+            /** @type {net.Socket[]} */
+            const phones = [];
+            const callMonitor = net.createServer(socket => phones.push(socket));
+            let hasCallMonitor = false;
+
+            const get = async id => (await harness.states.getStateAsync(PREFIX + id))?.val;
+            const is = (id, value, timeout) =>
+                waitFor(`${id} is ${value}`, async () => (await get(id)) === value, timeout);
+            const command = (id, val) => harness.states.setStateAsync(PREFIX + id, { val, ack: false });
+
+            before(async function () {
+                this.timeout(60_000);
+                harness = getHarness();
+                box.phonebookFailures = 1;
+                await box.start(49000, [BOX, '127.0.0.2']);
+                // The port of the call monitor is privileged on some systems
+                hasCallMonitor = await new Promise(resolve => {
+                    callMonitor.on('error', () => resolve(false));
+                    callMonitor.listen(1012, BOX, () => resolve(true));
+                });
+                await harness.changeAdapterConfig('fritz-local', {
+                    native: {
+                        host: BOX,
+                        user: USER,
+                        password: PASSWORD,
+                        useHttps: false,
+                        internetInterval: 5,
+                        hostsInterval: 60,
+                        presenceInterval: 30,
+                        persons: [{ enabled: true, name: 'Person A', device: '02:00:00:00:00:20' }],
+                        firmwareEnabled: false,
+                    },
+                });
+                await harness.startAdapterAndWait(true);
+            });
+
+            after(async () => {
+                phones.forEach(socket => socket.destroy());
+                callMonitor.close();
+                await box.stop();
+            });
+
+            it('reads all values', async function () {
+                this.timeout(30_000);
+                await is('presence.Person_A.present', true);
+                await is('router.model', 'FRITZ!Box Test');
+                await is('internet.connected', true);
+                await is('internet.downloadRate', 20);
+                await is('internet.bytesReceived', 6000000000);
+                await is('internet.externalIPv4', '192.0.2.99');
+                await is('internet.externalIPv6', '2001:db8::1');
+                await is('hosts.020000000030.name', 'TV & Sound');
+                await is('hosts.020000000030.internetBlocked', false);
+                await is('mesh.020000000040.updateAvailable', false);
+                assert.equal(await get('mesh.020000000001.active'), undefined);
+                assert.equal(await get('router.updateAvailable'), undefined);
+                assert.equal(box.count('X_AVM-DE_CheckUpdate'), 0);
+                assert.equal(box.maxActive, 1);
+            });
+
+            it('renews the timestamp of the connection', async function () {
+                this.timeout(20_000);
+                const { ts } = await harness.states.getStateAsync(`${PREFIX}internet.connectionStatus`);
+                await waitFor(
+                    'newer timestamp',
+                    async () => (await harness.states.getStateAsync(`${PREFIX}internet.connectionStatus`)).ts > ts,
+                );
+            });
+
+            it('blocks the internet access', async function () {
+                this.timeout(20_000);
+                await command('hosts.020000000030.internetBlocked', true);
+                await waitFor('confirmation', async () => {
+                    const state = await harness.states.getStateAsync(`${PREFIX}hosts.020000000030.internetBlocked`);
+                    return state.val === true && state.ack;
+                });
+                assert.equal(box.blocked, true);
+            });
+
+            it('keeps the presence while the box does not answer', async function () {
+                this.timeout(60_000);
+                box.broken = true;
+                await is('info.connection', false, 20_000);
+                assert.equal(await get('presence.Person_A.present'), true);
+                box.broken = false;
+                await is('info.connection', true, 40_000);
+                assert.equal(await get('presence.Person_A.present'), true);
+            });
+
+            it('detects that a person leaves', async function () {
+                this.timeout(90_000);
+                box.present = false;
+                await is('presence.Person_A.present', false, 80_000);
+                await is('presence.anyonePresent', false);
+                assert.equal(typeof (await get('presence.Person_A.lastLeft')), 'number');
+            });
+
+            it('checks and installs firmware', async function () {
+                this.timeout(150_000);
+                box.updateAvailable = true;
+                box.meshUpdate = true;
+                await command('router.update', true);
+                await command('firmware.check', true);
+                await is('firmware.checking', true);
+                await is('router.updateAvailable', true, 30_000);
+                await is('router.availableVersion', '154.09.00');
+                await is('mesh.020000000040.updateAvailable', true, 80_000);
+                await is('firmware.checking', false, 80_000);
+                await is('mesh.020000000040.firmwareVersion', '198.08.01');
+                await is('firmware.updatesAvailable', 2);
+                assert.equal(box.count('X_AVM-DE_DoUpdate'), 0);
+
+                await command('mesh.020000000040.update', true);
+                await waitFor('mesh update', () => box.count('X_AVM-DE_HostDoUpdate') === 1);
+                await command('router.update', true);
+                await waitFor('router update', () => box.count('X_AVM-DE_DoUpdate') === 1);
+            });
+
+            it('processes calls after the phone book was loaded in the second attempt', async function () {
+                if (!hasCallMonitor) {
+                    this.skip();
+                }
+                this.timeout(20_000);
+                await waitFor('call monitor', () => phones.length > 0);
+                await waitFor('phone book', () => box.count('/phonebook.lua') === 1);
+                await new Promise(resolve => setTimeout(resolve, 500));
+                phones[0].write('01.01.26 12:00:00;RING;0;0305550001;5550002;SIP0;\r\n');
+                await is('calls.ringing', true);
+                assert.equal(await get('calls.callerName'), 'Alice & Bob');
+                assert.equal(await get('calls.callerNumber'), '0305550001');
+                phones[0].write('01.01.26 12:00:05;CONNECT;0;1;0305550001;\r\n');
+                await is('calls.ringing', false);
+                assert.equal(await get('calls.status'), 'connect');
+                phones[0].write('01.01.26 12:01:00;DISCONNECT;0;55;\r\n');
+                await is('calls.status', 'end');
+                await is('calls.lastDuration', 55);
+            });
+
+            it('recognizes the new firmware after a restart', async function () {
+                this.timeout(80_000);
+                box.broken = true;
+                await is('info.connection', false, 20_000);
+                box.version = '154.09.00';
+                box.broken = false;
+                await is('router.firmwareVersion', '154.09.00', 50_000);
+                await is('router.updateAvailable', false);
+                assert.equal(box.maxActive, 1);
+                assert.equal(box.failedLogins, 0);
+            });
+
+            it('stops cleanly without errors', async function () {
+                this.timeout(20_000);
+                await harness.stopAdapter();
+                const errors = harness.getLogs('error').map(entry => entry.message);
+                assert.deepEqual(errors, []);
+            });
+        });
+    },
+});
