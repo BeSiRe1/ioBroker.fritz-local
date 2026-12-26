@@ -54,14 +54,16 @@ Users and passwords of repeaters are not necessary.
 | State | Description |
 | --- | --- |
 | `internet.*` | Internet connection, `refresh` reads the values immediately |
-| `devices.<MAC address>.*` | Network devices, `internetBlocked` can be written |
+| `devices.<name>.*` | Network devices, `internetBlocked` can be written. `connectedTo` is the name of the FRITZ!Box or repeater to which the device is connected. |
 | `presence.<name>.present` | Phone is connected to the home network |
 | `presence.<name>.vpn` | Phone is connected by VPN. This does not count as presence. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Incoming call. The name is empty if the number is not in the phone book. |
 | `calls.status` | `ring`, `call`, `connect` or `end` |
 | `router.*` | FRITZ!Box with installed and available firmware, `update` starts the installation |
-| `mesh.<MAC address>.*` | Repeaters and other FRITZ! devices, `update` starts the installation. The number of the available version is not provided for these devices. |
+| `mesh.<name>.*` | Repeaters and other FRITZ! devices, `update` starts the installation. The number of the available version is not provided for these devices. |
 | `firmware.check` | Checks for firmware updates immediately |
+
+The IDs of network devices and repeaters are their names in the FRITZ!Box. Entries with the same name are combined to one device, which is connected if one of the entries is connected. If a device is renamed in the FRITZ!Box, it gets new objects.
 
 The devices restart while a firmware update is being installed. The network is not available during this time.
 

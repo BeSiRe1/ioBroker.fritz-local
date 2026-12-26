@@ -42,6 +42,36 @@ export interface Host {
     meshable: boolean;
     /** A firmware update is available */
     updateAvailable: boolean;
+    /** Further entries with the same name, e.g. other network adapters of the device */
+    others: Host[];
+}
+
+/** Connection between two devices of the mesh list */
+export interface MeshLink {
+    /** e.g. "CONNECTED" */
+    state: string;
+    /** Device which is closer to the FRITZ!Box */
+    node_1_uid: string;
+    /** Connected device */
+    node_2_uid: string;
+    /** Time of the last connection in seconds */
+    last_connected?: number;
+}
+
+/** Device of the mesh list */
+export interface MeshNode {
+    /** ID of the device in the mesh list */
+    uid: string;
+    /** Name */
+    device_name?: string;
+    /** One or more MAC addresses */
+    device_mac_address?: string;
+    /** Device is a FRITZ! device which is part of the mesh */
+    is_meshed?: boolean;
+    /** e.g. "master" */
+    mesh_role?: string;
+    /** Network interfaces */
+    node_interfaces?: { mac_address?: string; node_links?: MeshLink[] }[];
 }
 
 /** Service of the FRITZ!Box */

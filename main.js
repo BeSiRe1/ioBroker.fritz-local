@@ -11,6 +11,7 @@ const { CALLS, FIRMWARE, HOST, INTERNET, MESH, PERSON, PRESENCE, ROUTER } = requ
 const { evaluateUpdateInfo, shortVersion } = require('./lib/firmware');
 const { FritzClient, FritzError, SERVICES } = require('./lib/fritz-client');
 const { findPerson, parseHostList, toBoolean, toId } = require('./lib/hosts');
+const { parseMeshList } = require('./lib/mesh');
 const { Phonebook } = require('./lib/phonebook');
 const { JobQueue } = require('./lib/queue');
 const { nextDailyTime, retryPause } = require('./lib/schedule');
@@ -56,6 +57,8 @@ class FritzLocal extends utils.Adapter {
         this.values = new Map();
         /** @type {Map<string, import('./lib/types').Host>} */
         this.hosts = new Map();
+        /** @type {Map<string, string> | null} */
+        this.connections = null;
         /** @type {Map<string, number>} */
         this.missing = new Map();
         /** @type {Set<string>} */
@@ -553,6 +556,7 @@ class FritzLocal extends utils.Adapter {
                 () => '',
             );
         }
+        this.connections = await this.readConnections(client);
         this.hosts = hosts;
         for (const host of hosts.values()) {
             if (this.stopped) {
@@ -569,6 +573,38 @@ class FritzLocal extends utils.Adapter {
         await this.evaluatePresence();
         if (this.config.removeMissing) {
             await this.removeMissing();
+        }
+    }
+
+    /**
+     * Read to which FRITZ!Box or repeater the devices are connected
+     *
+     * @param {FritzClient} client - Client
+     * @returns {Promise<Map<string, string> | null>} Names by MAC address, null if the FRITZ!Box does not deliver them
+     */
+    async readConnections(client) {
+        try {
+            const list = await this.call(SERVICES.hosts, 'X_AVM-DE_GetMeshListPath');
+            return parseMeshList(await client.download(list['NewX_AVM-DE_MeshListPath'] || ''));
+        } catch (error) {
+            if (error instanceof FritzError && error.kind === 'auth') {
+                throw error;
+            }
+            this.log.debug(`The mesh list is not available: ${error.message}`);
+            return null;
+        }
+    }
+
+    /**
+     * Write the name of the FRITZ! device to which a device is connected
+     *
+     * @param {string} id - ID of the device
+     * @param {import('./lib/types').Host} host - Host
+     */
+    async writeConnectedTo(id, host) {
+        if (this.connections) {
+            const name = host.active && !host.vpn ? this.connections.get(host.mac) : '';
+            await this.write(`${id}.connectedTo`, name || '');
         }
     }
 
@@ -605,6 +641,7 @@ class FritzLocal extends utils.Adapter {
             guest: host.guest,
             vpn: host.vpn,
         });
+        await this.writeConnectedTo(id, host);
         if (host.blocked !== null) {
             await this.write(`${id}.internetBlocked`, host.blocked);
         }
@@ -619,6 +656,7 @@ class FritzLocal extends utils.Adapter {
         const id = `mesh.${host.key}`;
         await this.ensureDevice(id, host.name, MESH);
         await this.writeAll(id, { active: host.active, name: host.name, ip: host.ip });
+        await this.writeConnectedTo(id, host);
         // The model which was read directly from the device is more reliable than the one of the host list
         if (host.model && !this.values.get(`${id}.model`)) {
             const known = (await this.getStateAsync(`${id}.model`))?.val;
@@ -695,31 +733,51 @@ class FritzLocal extends utils.Adapter {
             return;
         }
         for (const person of this.persons) {
-            const { home } = findPerson(this.hosts.values(), person.device);
-            if (!home?.mac) {
+            const { home, entries } = findPerson(this.hosts.values(), person.device);
+            if (!home) {
                 continue;
             }
-            /** @type {Record<string, string>} */
-            let entry;
-            try {
-                entry = await this.call(SERVICES.hosts, 'GetSpecificHostEntry', { NewMACAddress: home.mac });
-            } catch (error) {
-                if (error instanceof FritzError && error.kind === 'soap') {
-                    this.log.debug(`Device of "${person.name}" was not found: ${error.message}`);
-                    continue;
+            // A device can have several entries, e.g. after its MAC address changed. One connected entry is sufficient.
+            for (const entry of [home, ...entries.filter(other => other !== home)]) {
+                if (entry.mac && (await this.refreshHost(entry)) && entry.active) {
+                    break;
                 }
-                throw error;
             }
-            if (entry.NewActive === undefined) {
-                continue;
-            }
-            home.active = toBoolean(entry.NewActive);
-            home.ip = entry.NewIPAddress || home.ip;
-            if (this.config.hostsEnabled) {
-                await this.writeAll(`devices.${home.key}`, { active: home.active, ip: home.ip });
+            const host = this.hosts.get(home.key);
+            if (host && this.config.hostsEnabled) {
+                const current = [host, ...host.others].find(entry => entry.active) || host;
+                await this.writeAll(`devices.${host.key}`, {
+                    active: current.active,
+                    ip: current.ip,
+                    mac: current.mac,
+                });
             }
         }
         await this.evaluatePresence();
+    }
+
+    /**
+     * Read the current connection state of a single device
+     *
+     * @param {import('./lib/types').Host} host - Host
+     * @returns {Promise<boolean>} false if the FRITZ!Box does not know the device
+     */
+    async refreshHost(host) {
+        try {
+            const entry = await this.call(SERVICES.hosts, 'GetSpecificHostEntry', { NewMACAddress: host.mac });
+            if (entry.NewActive === undefined) {
+                return false;
+            }
+            host.active = toBoolean(entry.NewActive);
+            host.ip = entry.NewIPAddress || host.ip;
+            return true;
+        } catch (error) {
+            if (error instanceof FritzError && error.kind === 'soap') {
+                this.log.debug(`Device "${host.name}" was not found: ${error.message}`);
+                return false;
+            }
+            throw error;
+        }
     }
 
     /**
@@ -769,17 +827,21 @@ class FritzLocal extends utils.Adapter {
         const id = `devices.${key}.internetBlocked`;
         const host = this.hosts.get(key);
         try {
-            if (!host?.ip) {
+            const addresses = new Set(host ? [host.ip, ...host.others.map(other => other.ip)].filter(Boolean) : []);
+            if (!host || !addresses.size) {
                 throw new Error('the IP address of the device is unknown');
             }
             const result = await this.queue.add(
                 `block ${key} ${blocked}`,
                 async () => {
-                    await this.call(SERVICES.hostFilter, 'DisallowWANAccessByIP', {
-                        NewIPv4Address: host.ip,
-                        NewDisallow: blocked ? 1 : 0,
-                    });
-                    return this.call(SERVICES.hostFilter, 'GetWANAccessByIP', { NewIPv4Address: host.ip });
+                    for (const address of addresses) {
+                        await this.call(SERVICES.hostFilter, 'DisallowWANAccessByIP', {
+                            NewIPv4Address: address,
+                            NewDisallow: blocked ? 1 : 0,
+                        });
+                    }
+                    const [address] = addresses;
+                    return this.call(SERVICES.hostFilter, 'GetWANAccessByIP', { NewIPv4Address: address });
                 },
                 true,
             );

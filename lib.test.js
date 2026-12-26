@@ -8,6 +8,7 @@ const { FritzClient, SERVICES, createAuthorization, parseChallenge } = require('
 const { findPerson, parseHostList, toId } = require('./lib/hosts');
 const { Phonebook } = require('./lib/phonebook');
 const { JobQueue } = require('./lib/queue');
+const { parseMeshList } = require('./lib/mesh');
 const { evaluateUpdateInfo, shortVersion } = require('./lib/firmware');
 const { nextDailyTime, retryPause } = require('./lib/schedule');
 const { encodeXml, getLeaves } = require('./lib/xml');
@@ -115,9 +116,26 @@ describe('hosts', () => {
     it('parses the list', () => {
         const hosts = parseHostList(new FakeBox().hostList());
         assert.equal(hosts.size, 4);
-        assert.equal(hosts.get('020000000030')?.name, 'TV & Sound');
-        assert.equal(hosts.get('020000000001')?.blocked, null);
-        assert.equal(hosts.get('020000000020')?.speed, 866);
+        assert.equal(hosts.get('TV_Sound')?.name, 'TV & Sound');
+        assert.equal(hosts.get('Router')?.blocked, null);
+        assert.equal(hosts.get('Phone-A')?.speed, 866);
+    });
+    it('combines entries with the same name', () => {
+        const box = new FakeBox();
+        box.secondAdapter = 1;
+        box.vpn = true;
+        box.present = false;
+        const hosts = parseHostList(box.hostList());
+        assert.equal(hosts.get('Phone-A')?.mac, '02:00:00:00:00:21');
+        assert.deepEqual(
+            hosts.get('Phone-A')?.others.map(host => host.mac),
+            ['02:00:00:00:00:20'],
+        );
+        assert.equal(hosts.get('vpn_Phone-A')?.vpn, true);
+        const byName = findPerson(hosts.values(), 'Phone-A');
+        assert.equal(byName.home?.active, true);
+        assert.equal(byName.entries.length, 2);
+        assert.equal(findPerson(hosts.values(), '02:00:00:00:00:20').home?.active, false);
     });
     it('finds persons by MAC address, IP address and name', () => {
         const box = new FakeBox();
@@ -209,6 +227,26 @@ describe('queue', () => {
         assert.equal(await queue.add('a', async () => 1), 1);
         queue.stop();
         await assert.rejects(queue.add('a', async () => 1));
+    });
+});
+
+describe('mesh', () => {
+    it('finds the FRITZ! device of every device', () => {
+        const connections = parseMeshList(new FakeBox().meshList());
+        assert.equal(connections.get('02:00:00:00:00:20'), 'Repeater');
+        assert.equal(connections.get('02:00:00:00:00:30'), 'Router');
+        assert.equal(connections.get('02:00:00:00:00:40'), 'Router');
+        assert.equal(connections.has('02:00:00:00:00:01'), false);
+    });
+    it('ignores loops and missing data', () => {
+        const link = (from, to) => ({ state: 'CONNECTED', node_1_uid: from, node_2_uid: to });
+        const nodes = [
+            { uid: 'a', device_mac_address: 'aa', node_interfaces: [{ node_links: [link('b', 'a')] }] },
+            { uid: 'b', device_mac_address: 'bb', node_interfaces: [{ node_links: [link('a', 'b')] }] },
+            { uid: 'c' },
+        ];
+        assert.equal(parseMeshList(JSON.stringify({ nodes })).size, 0);
+        assert.equal(parseMeshList('{}').size, 0);
     });
 });
 

@@ -44,14 +44,16 @@ Benutzer und Passwörter der Repeater sind nicht nötig.
 | Datenpunkt | Beschreibung |
 | --- | --- |
 | `internet.*` | Internetverbindung, `refresh` liest die Werte sofort neu |
-| `devices.<MAC-Adresse>.*` | Netzwerkgeräte, `internetBlocked` ist beschreibbar |
+| `devices.<Name>.*` | Netzwerkgeräte, `internetBlocked` ist beschreibbar. `connectedTo` ist der Name der FRITZ!Box oder des Repeaters, mit dem das Gerät verbunden ist. |
 | `presence.<Name>.present` | Handy ist mit dem Heimnetz verbunden |
 | `presence.<Name>.vpn` | Handy ist über VPN verbunden. Das zählt nicht als anwesend. |
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Eingehender Anruf. Der Name ist leer, wenn die Nummer nicht im Telefonbuch steht. |
 | `calls.status` | `ring` (klingelt), `call` (wählt), `connect` (Gespräch) oder `end` (beendet) |
 | `router.*` | FRITZ!Box mit installierter und verfügbarer Firmware, `update` startet die Installation |
-| `mesh.<MAC-Adresse>.*` | Repeater und andere FRITZ!-Geräte, `update` startet die Installation. Die Nummer der verfügbaren Version gibt es für diese Geräte nicht. |
+| `mesh.<Name>.*` | Repeater und andere FRITZ!-Geräte, `update` startet die Installation. Die Nummer der verfügbaren Version gibt es für diese Geräte nicht. |
 | `firmware.check` | Sucht sofort nach Firmware-Updates |
+
+Die IDs der Netzwerkgeräte und Repeater sind ihre Namen in der FRITZ!Box. Einträge mit gleichem Namen werden zu einem Gerät zusammengefasst, das verbunden ist, sobald einer der Einträge verbunden ist. Wird ein Gerät in der FRITZ!Box umbenannt, bekommt es neue Objekte.
 
 Während einer Firmware-Installation starten die Geräte neu. Das Netzwerk ist in dieser Zeit nicht verfügbar.
 

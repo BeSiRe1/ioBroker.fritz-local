@@ -45,6 +45,7 @@ tests.integration(path.join(__dirname, '..'), {
                 this.timeout(60_000);
                 harness = getHarness();
                 box.phonebookFailures = 1;
+                box.secondAdapter = 0;
                 await box.start(49000, [BOX, '127.0.0.2']);
                 // The port of the call monitor is privileged on some systems
                 hasCallMonitor = await new Promise(resolve => {
@@ -60,7 +61,7 @@ tests.integration(path.join(__dirname, '..'), {
                         internetInterval: 5,
                         hostsInterval: 60,
                         presenceInterval: 30,
-                        persons: [{ enabled: true, name: 'Person A', device: '02:00:00:00:00:20' }],
+                        persons: [{ enabled: true, name: 'Person A', device: 'Phone-A' }],
                         firmwareEnabled: false,
                     },
                 });
@@ -82,11 +83,13 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('internet.bytesReceived', 6000000000);
                 await is('internet.externalIPv4', '192.0.2.99');
                 await is('internet.externalIPv6', '2001:db8::1');
-                await is('devices.020000000030.name', 'TV & Sound');
-                await is('devices.020000000030.internetBlocked', false);
-                await is('mesh.020000000040.updateAvailable', false);
-                await is('mesh.020000000040.model', 'Switch');
-                assert.equal(await get('mesh.020000000001.active'), undefined);
+                await is('devices.TV_Sound.name', 'TV & Sound');
+                await is('devices.TV_Sound.internetBlocked', false);
+                await is('mesh.Repeater.updateAvailable', false);
+                await is('mesh.Repeater.model', 'Switch');
+                await is('devices.Phone-A.connectedTo', 'Repeater');
+                await is('mesh.Repeater.connectedTo', 'Router');
+                assert.equal(await get('mesh.Router.active'), undefined);
                 assert.equal(await get('router.updateAvailable'), undefined);
                 assert.equal(box.count('X_AVM-DE_CheckUpdate'), 0);
                 assert.equal(box.maxActive, 1);
@@ -103,9 +106,9 @@ tests.integration(path.join(__dirname, '..'), {
 
             it('blocks the internet access', async function () {
                 this.timeout(20_000);
-                await command('devices.020000000030.internetBlocked', true);
+                await command('devices.TV_Sound.internetBlocked', true);
                 await waitFor('confirmation', async () => {
-                    const state = await harness.states.getStateAsync(`${PREFIX}devices.020000000030.internetBlocked`);
+                    const state = await harness.states.getStateAsync(`${PREFIX}devices.TV_Sound.internetBlocked`);
                     return state.val === true && state.ack;
                 });
                 assert.equal(box.blocked, true);
@@ -122,8 +125,14 @@ tests.integration(path.join(__dirname, '..'), {
             });
 
             it('detects that a person leaves', async function () {
-                this.timeout(90_000);
+                this.timeout(170_000);
                 box.present = false;
+                box.secondAdapter = 1;
+                await is('devices.Phone-A.mac', '02:00:00:00:00:21', 80_000);
+                assert.equal(await get('presence.Person_A.present'), true);
+                assert.equal(await get('devices.Phone-A.active'), true);
+                assert.equal((await get('presence.Person_A.lastLeft')) ?? null, null);
+                box.secondAdapter = 0;
                 await is('presence.Person_A.present', false, 80_000);
                 await is('presence.anyonePresent', false);
                 assert.equal(typeof (await get('presence.Person_A.lastLeft')), 'number');
@@ -138,14 +147,14 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('firmware.checking', true);
                 await is('router.updateAvailable', true, 30_000);
                 await is('router.availableVersion', '9.00');
-                await is('mesh.020000000040.updateAvailable', true, 80_000);
+                await is('mesh.Repeater.updateAvailable', true, 80_000);
                 await is('firmware.checking', false, 80_000);
-                await is('mesh.020000000040.firmwareVersion', '8.01');
-                await is('mesh.020000000040.model', 'FRITZ!Repeater 1200 AX');
+                await is('mesh.Repeater.firmwareVersion', '8.01');
+                await is('mesh.Repeater.model', 'FRITZ!Repeater 1200 AX');
                 await is('firmware.updatesAvailable', 2);
                 assert.equal(box.count('X_AVM-DE_DoUpdate'), 0);
 
-                await command('mesh.020000000040.update', true);
+                await command('mesh.Repeater.update', true);
                 await waitFor('mesh update', () => box.count('X_AVM-DE_HostDoUpdate') === 1);
                 await command('router.update', true);
                 await waitFor('router update', () => box.count('X_AVM-DE_DoUpdate') === 1);
@@ -179,7 +188,7 @@ tests.integration(path.join(__dirname, '..'), {
                 box.broken = false;
                 await is('router.firmwareVersion', '9.00', 50_000);
                 await is('router.updateAvailable', false);
-                assert.equal(await get('mesh.020000000040.model'), 'FRITZ!Repeater 1200 AX');
+                assert.equal(await get('mesh.Repeater.model'), 'FRITZ!Repeater 1200 AX');
                 assert.equal(box.maxActive, 1);
                 assert.equal(box.failedLogins, 0);
             });

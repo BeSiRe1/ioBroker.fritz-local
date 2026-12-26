@@ -16,7 +16,7 @@ Read this file completely before you change anything. ioBroker changes faster th
 | `main.js` | Adapter code, starts in `onReady()` |
 | `lib/fritz-client.js` | TR-064 and UPnP requests, digest authentication, downloads |
 | `lib/call-monitor.js`, `lib/phonebook.js` | Phone calls and names of the callers |
-| `lib/hosts.js`, `lib/firmware.js`, `lib/schedule.js`, `lib/queue.js` | Device list, firmware result, times and the job queue |
+| `lib/hosts.js`, `lib/mesh.js`, `lib/firmware.js`, `lib/schedule.js`, `lib/queue.js` | Device list, firmware result, times and the job queue |
 | `lib/definitions.js` | Definitions of all states |
 | `lib/adapter-config.d.ts` | Types of `this.config`, keep them in sync with `native` in `io-package.json` |
 | `admin/jsonConfig.json` | Settings UI (jsonConfig), texts in `admin/i18n/<lang>.json` |

@@ -30,6 +30,8 @@ class FakeBox {
         this.uptime = 100;
         this.phonebookFailures = 0;
         this.describesVersion = true;
+        /** @type {number | null} */
+        this.secondAdapter = null;
         this.port = 0;
         this.address = '127.0.0.1';
         /** @type {http.Server[]} */
@@ -135,10 +137,39 @@ class FakeBox {
                 'X_AVM-DE_UpdateAvailable': this.meshUpdate ? 1 : 0,
             },
         ];
+        if (this.secondAdapter !== null) {
+            items.push({ IPAddress: '192.0.2.21', MACAddress: '02:00:00:00:00:21', Active: this.secondAdapter, HostName: 'Phone-A' });
+        }
         if (this.vpn) {
             items.push({ IPAddress: '192.0.2.201', MACAddress: '', Active: 1, HostName: 'Phone-A', 'X_AVM-DE_VPN': 1 });
         }
         return `<?xml version="1.0"?><List>${items.map(item).join('')}</List>`;
+    }
+
+    meshList() {
+        const link = (from, to, state = 'CONNECTED', time = 1) => ({ state, node_1_uid: from, node_2_uid: to, last_connected: time });
+        const node = (uid, name, mac, links, meshed = false) => ({
+            uid,
+            device_name: name,
+            device_mac_address: mac,
+            is_meshed: meshed,
+            mesh_role: uid === 'n-1' ? 'master' : meshed ? 'slave' : 'unknown',
+            node_interfaces: [{ mac_address: mac, node_links: links }],
+        });
+        const toRepeater = link('n-1', 'n-4');
+        const toPhone = link('n-4', 'n-2', 'CONNECTED', 9);
+        const oldPhone = link('n-1', 'n-2', 'CONNECTED', 5);
+        const toSwitch = link('n-1', 'n-5');
+        const toTv = link('n-5', 'n-3');
+        return JSON.stringify({
+            nodes: [
+                node('n-1', 'Router', '02:00:00:00:00:01', [toRepeater, oldPhone, toSwitch], true),
+                node('n-2', 'Phone-A', '02:00:00:00:00:20', [toPhone, oldPhone, link('n-1', 'n-2', 'DISCONNECTED', 10)]),
+                node('n-3', 'TV', '02:00:00:00:00:30', [toTv]),
+                { ...node('n-4', 'Repeater', '02:00:00:00:00:41', [toRepeater, toPhone], true), node_interfaces: [{ mac_address: '02:00:00:00:00:40', node_links: [toRepeater, toPhone] }] },
+                node('n-5', 'Switch', '02:00:00:00:00:50', [toSwitch, toTv]),
+            ],
+        });
     }
 
     answer(request, response, body) {
@@ -154,6 +185,8 @@ class FakeBox {
             this.requests.push(request.url.split('?')[0]);
             if (request.url === '/hosts.lua?sid=0123') {
                 send(200, this.hostList());
+            } else if (request.url === '/meshlist.lua?sid=0123') {
+                send(200, this.meshList());
             } else if (request.url === '/phonebook.lua?sid=0123&pbid=0') {
                 send(
                     200,
@@ -232,7 +265,12 @@ class FakeBox {
                 return { NewDefaultConnectionService: '1.WANPPPConnection.1' };
             case 'X_AVM-DE_GetHostListPath':
                 return { 'NewX_AVM-DE_HostListPath': '/hosts.lua?sid=0123' };
+            case 'X_AVM-DE_GetMeshListPath':
+                return { 'NewX_AVM-DE_MeshListPath': '/meshlist.lua?sid=0123' };
             case 'GetSpecificHostEntry':
+                if (argument('NewMACAddress') === '02:00:00:00:00:21') {
+                    return { NewIPAddress: '192.0.2.21', NewActive: this.secondAdapter };
+                }
                 return argument('NewMACAddress') === '02:00:00:00:00:20'
                     ? { NewActive: this.present ? 1 : 0, NewIPAddress: '192.0.2.20' }
                     : null;
