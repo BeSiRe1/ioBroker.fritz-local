@@ -21,6 +21,7 @@ class FakeBox {
         this.maxActiveMeshLists = 0;
         this.nonces = new Map();
         this.failedLogins = 0;
+        this.repeaterLogins = 0;
         this.igdEnabled = true;
         this.broken = false;
         this.blocked = false;
@@ -221,6 +222,12 @@ class FakeBox {
         const igd = service.startsWith('urn:schemas-upnp-org');
         if (igd && !this.igdEnabled) {
             send(404, '');
+            return;
+        }
+        // The repeater delivers the information about updates without login
+        if (request.socket.localAddress === '127.0.0.2' && service.endsWith('UserInterface:1') && action === 'GetInfo') {
+            this.repeaterLogins += request.headers.authorization ? 1 : 0;
+            send(200, '<NewUpgradeAvailable>1</NewUpgradeAvailable><NewX_AVM-DE_Version>198.08.30</NewX_AVM-DE_Version>');
             return;
         }
         if (!igd && action !== 'GetSecurityPort' && !this.isAuthorized(request)) {

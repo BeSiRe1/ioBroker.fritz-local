@@ -88,6 +88,7 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('devices.TV_Sound.internetBlocked', false);
                 await is('mesh.Repeater.updateAvailable', false);
                 await is('mesh.Repeater.model', 'Switch');
+                await is('mesh.Repeater.availableVersion', '');
                 assert.equal(await get('mesh.Router.active'), undefined);
                 assert.equal(await get('router.updateAvailable'), undefined);
                 assert.equal(box.count('X_AVM-DE_CheckUpdate'), 0);
@@ -169,6 +170,8 @@ tests.integration(path.join(__dirname, '..'), {
                 await is('mesh.Repeater.updateAvailable', true, 80_000);
                 await is('firmware.checking', false, 80_000);
                 await is('mesh.Repeater.firmwareVersion', '8.01');
+                await is('mesh.Repeater.availableVersion', '8.30');
+                assert.equal(box.repeaterLogins, 0);
                 await is('mesh.Repeater.model', 'FRITZ!Repeater 1200 AX');
                 await is('firmware.updatesAvailable', 2);
                 assert.equal(box.count('X_AVM-DE_DoUpdate'), 0);

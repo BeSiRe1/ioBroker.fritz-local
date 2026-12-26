@@ -60,7 +60,7 @@ Users and passwords of repeaters are not necessary.
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Incoming call. The name is empty if the number is not in the phone book. |
 | `calls.status` | `ring`, `call`, `connect` or `end` |
 | `router.*` | FRITZ!Box with installed and available firmware, `update` starts the installation |
-| `mesh.<name>.*` | Repeaters and other FRITZ! devices, `update` starts the installation. The number of the available version is not provided for these devices. |
+| `mesh.<name>.*` | Repeaters and other FRITZ! devices, `update` starts the installation. `availableVersion` is empty if there is no update. |
 | `firmware.check` | Checks for firmware updates immediately |
 
 The IDs of network devices and repeaters are their names in the FRITZ!Box. Entries with the same name are combined to one device, which is connected if one of the entries is connected. A device is recognized by its MAC address, so it keeps its ID when it is renamed in the FRITZ!Box and only the shown name changes. To use the new name as ID, delete the device in the object tree, it is created again with the next update. If name and MAC address change at the same time, it is a new device.
@@ -81,6 +81,7 @@ This is a private project and is neither affiliated with nor supported by FRITZ!
 * (BeSiRe1) Added the FRITZ!Box or repeater to which a device is connected
 * (BeSiRe1) `LAN` is shown for devices which are connected by cable at an unknown position
 * (BeSiRe1) Devices keep their IDs when they are renamed in the FRITZ!Box
+* (BeSiRe1) Added the available firmware version of the repeaters
 * (BeSiRe1) The names of the devices and repeaters are used as IDs, entries with the same name are combined
 * (BeSiRe1) The folder `hosts` was renamed to `devices`
 * (BeSiRe1) Firmware versions are shown in the short form and are read from all repeaters

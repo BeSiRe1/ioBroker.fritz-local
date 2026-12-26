@@ -50,7 +50,7 @@ Benutzer und Passwörter der Repeater sind nicht nötig.
 | `calls.ringing`, `calls.callerNumber`, `calls.callerName` | Eingehender Anruf. Der Name ist leer, wenn die Nummer nicht im Telefonbuch steht. |
 | `calls.status` | `ring` (klingelt), `call` (wählt), `connect` (Gespräch) oder `end` (beendet) |
 | `router.*` | FRITZ!Box mit installierter und verfügbarer Firmware, `update` startet die Installation |
-| `mesh.<Name>.*` | Repeater und andere FRITZ!-Geräte, `update` startet die Installation. Die Nummer der verfügbaren Version gibt es für diese Geräte nicht. |
+| `mesh.<Name>.*` | Repeater und andere FRITZ!-Geräte, `update` startet die Installation. `availableVersion` ist leer, solange es kein Update gibt. |
 | `firmware.check` | Sucht sofort nach Firmware-Updates |
 
 Die IDs der Netzwerkgeräte und Repeater sind ihre Namen in der FRITZ!Box. Einträge mit gleichem Namen werden zu einem Gerät zusammengefasst, das verbunden ist, sobald einer der Einträge verbunden ist. Ein Gerät wird an seiner MAC-Adresse erkannt. Es behält deshalb seine ID, wenn es in der FRITZ!Box umbenannt wird, nur der angezeigte Name ändert sich. Soll der neue Name auch die ID werden, das Gerät im Objektbaum löschen, es wird bei der nächsten Aktualisierung neu angelegt. Ändern sich Name und MAC-Adresse gleichzeitig, gilt es als neues Gerät.

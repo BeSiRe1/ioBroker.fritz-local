@@ -743,7 +743,26 @@ class FritzLocal extends utils.Adapter {
                     .catch(error => this.log.debug(`Firmware version of ${host.name} is unknown: ${error.message}`));
             }
         }
+        if (!host.updateAvailable) {
+            await this.write(`${id}.availableVersion`, '');
+        } else if (host.active && this.values.get(`${id}.updateAvailable`) !== true) {
+            this.queue
+                .add(`available version ${host.key}`, () => this.updateAvailableVersion(host))
+                .catch(error => this.log.debug(`Available version of ${host.name} is unknown: ${error.message}`));
+        }
         await this.write(`${id}.updateAvailable`, host.updateAvailable);
+    }
+
+    /**
+     * Read the version of the available firmware directly from a FRITZ! device
+     *
+     * @param {import('./lib/types').Host} host - Host
+     */
+    async updateAvailableVersion(host) {
+        if (this.client && host.ip) {
+            const version = await this.client.readAvailableVersion(host.ip);
+            await this.write(`mesh.${host.key}.availableVersion`, shortVersion(version));
+        }
     }
 
     /**
@@ -1023,6 +1042,14 @@ class FritzLocal extends utils.Adapter {
                 await this.queue.add(`version ${host.key}`, () => this.updateMeshVersion(host));
             } catch (error) {
                 this.log.debug(`Firmware version of ${host.name} is unknown: ${error.message}`);
+            }
+            if (!host.updateAvailable) {
+                continue;
+            }
+            try {
+                await this.queue.add(`available version ${host.key}`, () => this.updateAvailableVersion(host));
+            } catch (error) {
+                this.log.debug(`Available version of ${host.name} is unknown: ${error.message}`);
             }
         }
     }
